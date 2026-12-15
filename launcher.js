@@ -4,7 +4,7 @@
   var Q = new URLSearchParams(location.search);
   var ON_MAC = location.port==='8765';                    // served by server.py for testing: it keeps the logs
   var OPEN_TIMEOUT_MS = 12000, TOAST_MS = 3500, PRESSED_MS = 2000, POWER_AGAIN_MS = 3000;
-  var WALLPAPER_EVERY_MS = 60*1000, FADE_MS = 1200, AWAKE_EVERY_MS = 3*60*1000, AWAKE_CHECK_MS = 15000, STAY_AWAKE_MS = 2*60*60*1000, CLOCK_SYNC_EVERY_MS = 10*60*1000, IST_OFFSET_MS = 330*60000;
+  var WALLPAPER_EVERY_MS = 60*1000, FADE_MS = 1200, AWAKE_EVERY_MS = 3*60*1000, AWAKE_CHECK_MS = 15000, FIRST_AWAKE_MS = 2500, STAY_AWAKE_MS = 2*60*60*1000, CLOCK_SYNC_EVERY_MS = 10*60*1000, IST_OFFSET_MS = 330*60000;
   var $ = function(id){ return document.getElementById(id); };
   var all = function(selector){ return [].slice.call(document.querySelectorAll(selector)); };
   var apps = all('.app'), buttons = all('.round');
@@ -228,12 +228,16 @@
     $('date').textContent = DAYS[d.getUTCDay()]+', '+d.getUTCDate()+' '+MONTHS[d.getUTCMonth()];
   }
   // The TV shows its ad screensaver after about 5 minutes without a button. Press a harmless one before that, for up to 2 hours.
+  function stayAwake(){
+    lastPress = Date.now();
+    TVKeys.press('play').then(function(){ report({event:'awake'}); }, function(e){ report({event:'awake', failed:e.message}); });
+  }
   setInterval(function(){
     var now = Date.now();
     if(document.hidden || isOff || opening || now-lastUsed > STAY_AWAKE_MS || now-lastPress < AWAKE_EVERY_MS) return;
-    lastPress = now;
-    TVKeys.press('play').then(function(){ report({event:'awake'}); }, function(e){ report({event:'awake', failed:e.message}); });
+    stayAwake();
   }, AWAKE_CHECK_MS);
+  setTimeout(stayAwake, FIRST_AWAKE_MS);                  // the TV may have been idle for minutes before this page came up
   if(Q.get('ask')) ['getFastBootEnable','getWakeOnNetwrokEnable','getLanguage'].forEach(function(m){       // read only
     TVSystem.call('Setting', m).then(function(r){ report({event:'ask', what:m, answer:r}); }, function(e){ report({event:'ask', what:m, failed:e.message}); });
   });
