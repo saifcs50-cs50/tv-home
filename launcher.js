@@ -195,7 +195,7 @@
   var current = '';
   function wallpaper(){
     var d = nowIST(), hour = Q.get('hour') ? +Q.get('hour') : d.getUTCHours()+d.getUTCMinutes()/60;
-    var id = saved('wallpaper') || photoForHour(hour).id, src = 'wallpapers/'+id+'.jpg', image = new Image();
+    var id = saved('wallpaper') || photoForHour(hour).id, src = 'wallpapers/'+id+'.jpg?v=2', image = new Image();
     if(id===current) return;
     current = id;
     image.onload = function(){

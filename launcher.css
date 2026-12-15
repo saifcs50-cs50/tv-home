@@ -10,7 +10,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:
 .photo{object-fit:cover;opacity:0;transition:opacity 900ms linear}
 .photo.on{opacity:1}
 #photos,#shade,#dock,#top,#clock{contain:layout style}
-#shade{background:linear-gradient(180deg,rgba(10,18,32,.42) 0,rgba(10,18,32,0) 34%,rgba(10,18,32,0) 56%,rgba(10,18,32,.46) 100%)}
+#shade{background:linear-gradient(180deg,rgba(10,18,32,.22) 0,rgba(10,18,32,0) 34%,rgba(10,18,32,0) 56%,rgba(10,18,32,.24) 100%)}
 
 #clock{position:absolute;left:var(--edge);top:46px;text-shadow:0 1px 14px rgba(8,16,28,.5)}
 #time{font-size:82px;font-weight:200;letter-spacing:-4px;line-height:1;font-variant-numeric:tabular-nums}
