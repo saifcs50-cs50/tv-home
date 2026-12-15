@@ -25,14 +25,16 @@ window.TVKeys = (function(){
       socket.onerror = socket.onclose = function(){ finish(reject, new Error('no connection')); };
     });
   }
-  function plugin(method, name){
+  function ask(method, params){
     return fetch('http://'+HOST+'/jsonrpc', {method:'POST', headers:{'Content-Type':'application/json'},
-                 body:JSON.stringify({jsonrpc:'2.0', id:1, method:'Controller.1.'+method, params:{callsign:name}})})
+                 body:JSON.stringify({jsonrpc:'2.0', id:1, method:method, params:params})})
       .then(function(r){ return r.json(); }).then(function(d){ if(d.error) throw new Error(d.error.message); });
   }
+  function plugin(method, name){ return ask('Controller.1.'+method, {callsign:name}); }
   return {
     press: press,
     open: function(name){ return plugin('activate', name); },
-    close: function(name){ return plugin('deactivate', name); }
+    close: function(name){ return plugin('deactivate', name); },
+    tellHelper: function(){ return ask('WebKitBrowser.1.visibility', 'visible'); }      // helper.py: "going to sleep"; its page is 1x1, nothing shows
   };
 })();

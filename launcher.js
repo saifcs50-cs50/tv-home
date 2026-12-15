@@ -155,7 +155,8 @@
     if(again) return;                                     // an impatient second press must not undo the first
     if(isOff){ isOff = false; return; }                   // this press is waking the TV up
     isOff = true;
-    TVSystem.call('Setting', 'powerOff').then(function(r){
+    TVKeys.tellHelper().catch(function(e){ report({event:'helper', failed:e.message}); })       // it puts our page back before the TV sleeps
+      .then(function(){ return TVSystem.call('Setting', 'powerOff'); }).then(function(r){
       report({event:'power', answer:r});
       if((r && r.ret!==undefined ? r.ret : r)!==1) isOff = false;
     }, function(e){ isOff = false; toast("Couldn't turn the TV off"); report({event:'power', failed:e.message}); });
@@ -237,7 +238,7 @@
     if(document.hidden || isOff || opening || now-lastUsed > STAY_AWAKE_MS || now-lastPress < AWAKE_EVERY_MS) return;
     stayAwake();
   }, AWAKE_CHECK_MS);
-  setTimeout(stayAwake, FIRST_AWAKE_MS);                  // the TV may have been idle for minutes before this page came up
+  if(!Q.get('asleep')) setTimeout(stayAwake, FIRST_AWAKE_MS);      // asleep: loaded while the TV switches off, a button press could stop that
   if(Q.get('ask')) ['getFastBootEnable','getWakeOnNetwrokEnable','getLanguage'].forEach(function(m){       // read only
     TVSystem.call('Setting', m).then(function(r){ report({event:'ask', what:m, answer:r}); }, function(e){ report({event:'ask', what:m, failed:e.message}); });
   });
