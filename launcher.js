@@ -254,6 +254,8 @@
   syncClock().then(wallpaper);
   setInterval(tick, 1000); setInterval(wallpaper, WALLPAPER_EVERY_MS); setInterval(syncClock, CLOCK_SYNC_EVERY_MS);
   document.fonts.ready.then(show);
+  // The stock home mutes this app's sound for its ads and can leave it muted: nothing was heard until this was switched off.
+  TVSystem.call('Audio', 'SetAdMuteState', false).catch(function(e){ report({event:'sound', failed:e.message}); });
   setTimeout(Sounds.prepare, 1500);      // after the photo is up
   report({event:'load', hasFocus:document.hasFocus(), visibility:document.visibilityState, size:innerWidth+'x'+innerHeight,
           readyMs:Math.round(performance.now()), ua:navigator.userAgent});
