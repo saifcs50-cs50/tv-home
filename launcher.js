@@ -3,7 +3,7 @@
   'use strict';
   var Q = new URLSearchParams(location.search);
   var ON_MAC = location.port==='8765';                    // served by server.py for testing: it keeps the logs
-  var OPEN_TIMEOUT_MS = 12000, TOAST_MS = 3500, PRESSED_MS = 2000;
+  var OPEN_TIMEOUT_MS = 12000, TOAST_MS = 3500, PRESSED_MS = 2000, POWER_AGAIN_MS = 3000;
   var WALLPAPER_EVERY_MS = 60*1000, FADE_MS = 1200, AWAKE_EVERY_MS = 3*60*1000, AWAKE_CHECK_MS = 15000, STAY_AWAKE_MS = 2*60*60*1000, CLOCK_SYNC_EVERY_MS = 10*60*1000, IST_OFFSET_MS = 330*60000;
   var $ = function(id){ return document.getElementById(id); };
   var all = function(selector){ return [].slice.call(document.querySelectorAll(selector)); };
@@ -147,7 +147,26 @@
       else report({event:'move', fps:Math.round(frames*1000/(now-start)), worstFrameMs:Math.round(worst), steps:steps.join(' ')});
     });
   }
+  // ---- power: the TV leaves its power button to the home page, so this does what the stock page does
+  var isOff = false, lastPower = 0;
+  function power(){
+    var again = Date.now()-lastPower < POWER_AGAIN_MS;
+    lastPower = Date.now();
+    if(again) return;                                     // an impatient second press must not undo the first
+    if(isOff){ isOff = false; return; }                   // this press is waking the TV up
+    isOff = true;
+    TVSystem.call('Setting', 'powerOff').then(function(r){
+      report({event:'power', answer:r});
+      if((r && r.ret!==undefined ? r.ret : r)!==1) isOff = false;
+    }, function(e){ isOff = false; toast("Couldn't turn the TV off"); report({event:'power', failed:e.message}); });
+  }
+  TVSystem.on('PowerEvt1.0', function(p){                 // DCOff: going to standby, DCOn: back on
+    report({event:'power', tv:p});
+    if(p && p.DCOn){ isOff = false; lastUsed = lastPress = Date.now(); }
+    else if(p && p.DCOff) isOff = true;
+  });
   document.addEventListener('keydown', function(e){
+    if(e.key==='PowerOff'){ e.preventDefault(); report({event:'keydown', key:e.key}); power(); return; }
     var name = KEY_NAMES[e.key] || KEY_CODES[e.keyCode];
     requestAnimationFrame(function(){ setTimeout(function(){          // after the move has started, so it never waits for this
       showPressed(name || e.key);
@@ -211,10 +230,13 @@
   // The TV shows its ad screensaver after about 5 minutes without a button. Press a harmless one before that, for up to 2 hours.
   setInterval(function(){
     var now = Date.now();
-    if(document.hidden || opening || now-lastUsed > STAY_AWAKE_MS || now-lastPress < AWAKE_EVERY_MS) return;
+    if(document.hidden || isOff || opening || now-lastUsed > STAY_AWAKE_MS || now-lastPress < AWAKE_EVERY_MS) return;
     lastPress = now;
     TVKeys.press('play').then(function(){ report({event:'awake'}); }, function(e){ report({event:'awake', failed:e.message}); });
   }, AWAKE_CHECK_MS);
+  if(Q.get('ask')) ['getFastBootEnable','getWakeOnNetwrokEnable','getLanguage'].forEach(function(m){       // read only
+    TVSystem.call('Setting', m).then(function(r){ report({event:'ask', what:m, answer:r}); }, function(e){ report({event:'ask', what:m, failed:e.message}); });
+  });
   if(Q.get('selftest')){              // proof that this page can do both jobs without the Mac: YouTube opens only if the button press worked
     setTimeout(function(){ TVKeys.press('play').then(function(){ launch('youtube', 'YouTube'); }, function(e){ toast('Self-test failed: '+e.message, true); }); }, 4000);
   }
