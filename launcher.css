@@ -1,0 +1,50 @@
+/* Drawn 1:1 for the TV's 1280x720 screen. Weak GPU: no backdrop blur, and only #glow moves (by transform). */
+@font-face{font-family:Manrope;src:url(fonts/manrope.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{--edge:74px;--cell:196px;--line:rgba(255,255,255,.5);--move:150ms cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#10151c;color:#fff;font-family:Manrope,Roboto,"Helvetica Neue",Arial,sans-serif}
+body{position:relative;width:1280px;height:720px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+#photos,#shade,.photo{position:absolute;inset:0;width:1280px;height:720px}
+.photo{object-fit:cover;opacity:0;transition:opacity 900ms linear}
+.photo.on{opacity:1}
+#photos,#shade,#dock,#top,#clock{contain:layout style}
+#shade{background:linear-gradient(180deg,rgba(10,18,32,.42) 0,rgba(10,18,32,0) 34%,rgba(10,18,32,0) 56%,rgba(10,18,32,.46) 100%)}
+
+#clock{position:absolute;left:var(--edge);top:46px;text-shadow:0 1px 14px rgba(8,16,28,.5)}
+#time{font-size:82px;font-weight:200;letter-spacing:-4px;line-height:1;font-variant-numeric:tabular-nums}
+#ampm{font-size:23px;font-weight:500;letter-spacing:1px;margin-left:14px}
+#date{font-size:18px;font-weight:700;letter-spacing:3.2px;margin-top:10px;text-transform:uppercase}
+
+#top{position:absolute;right:var(--edge);top:62px;display:flex;gap:16px}
+.round{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.2)}
+.round svg{width:27px;height:27px}
+.round.on,.round.open{background:#fff;color:#1b2a3d}
+
+#panel{position:absolute;right:var(--edge);top:134px;width:384px;padding:10px;border-radius:32px;
+       background:rgba(24,42,68,.74);border:1.5px solid var(--line)}
+#panel[hidden]{display:none}
+.row{display:flex;justify-content:space-between;align-items:center;height:50px;padding:0 18px;border-radius:22px;
+     border:1.5px solid transparent;font-size:20px;font-weight:700}
+.row small{font-size:16px;font-weight:600;opacity:.75}
+.row.on{background:rgba(255,255,255,.24);border-color:rgba(255,255,255,.85)}
+
+#dock{position:absolute;left:50%;transform:translateX(-50%);bottom:56px;height:182px;padding:20px 22px;display:flex;border-radius:44px;
+      border:1.5px solid var(--line);background:rgba(255,255,255,.07)}
+.app{width:var(--cell);text-align:center}
+.logo{height:94px;display:flex;align-items:center;justify-content:center;gap:8px}
+.logo b{font-weight:800;font-size:27px;letter-spacing:-1.2px}
+.youtube svg{width:40px;height:28px;fill:currentColor;stroke:none}
+.normal svg{width:56px;height:56px;stroke-width:1.7}
+.app span{display:block;margin-top:11px;font-size:18.5px;font-weight:700}
+#glow{position:absolute;left:28px;top:20px;width:calc(var(--cell) - 12px);height:94px;border-radius:24px;
+      background:rgba(255,255,255,.28);border:2.5px solid #fff;transition:transform var(--move);will-change:transform}
+#glow.away{opacity:0}
+
+#toast{position:absolute;left:0;right:0;text-align:center;bottom:256px;font-size:21px;font-weight:700;opacity:0;text-shadow:0 1px 10px rgba(0,0,0,.55)}
+#toast.show{opacity:1}
+#pressed{position:absolute;right:var(--edge);bottom:56px;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;
+         background:rgba(255,255,255,.2);border:1.5px solid var(--line);opacity:0;transition:opacity 250ms linear;will-change:opacity;contain:strict}
+#pressed.show{opacity:1;transition-duration:0ms}
+#pressed svg{width:30px;height:30px;stroke-width:2.1}
