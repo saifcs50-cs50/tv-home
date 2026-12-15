@@ -113,15 +113,18 @@
       enter:function(){ var r = rows[place.row]; if(r.run) r.run(); }
     }
   };
-  function soundsOn(){ return !Q.get('keys') && saved('sounds')!=='off'; }       // ?keys=1 is testing: silent
+  function soundsOn(){ return (!Q.get('keys') || !!Q.get('sounds')) && saved('sounds')!=='off'; }       // ?keys=1 is testing: silent
+  function sound(name){
+    Sounds.play(name).then(function(){ report({event:'sound', played:name}); }, function(e){ report({event:'sound', failed:String(e)}); });   // no sound is fine
+  }
   function press(name){
     var action = ACTIONS[place.area][name], before = JSON.stringify(place);
     if(!action) return;
     action(); show();
     if(!soundsOn()) return;
-    if(name==='enter') Sounds.play('open');
-    else if(name==='back') Sounds.play('back');
-    else if(JSON.stringify(place)!==before) Sounds.play('move');                  // nothing moved at the end of a row: no sound
+    if(name==='enter') sound('open');
+    else if(name==='back') sound('back');
+    else if(JSON.stringify(place)!==before) sound('move');                  // nothing moved at the end of a row: no sound
   }
   // ---- the button just pressed, as an icon in the bottom right corner
   var ICONS = {
@@ -131,7 +134,7 @@
     AudioVolumeDown:'M4 9.5v5h3.5L12 18.500V5.500L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6',
     AudioVolumeMute:'M4 9.5v5h3.5L12 18.500V5.500L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5'
   };
-  var pressedTimer, soundChecked = false;
+  var pressedTimer;
   function showPressed(name){
     var icon = ICONS[name], path = $('pressed').querySelector('path');
     if(!icon) return;
@@ -173,7 +176,6 @@
       showPressed(name || e.key);
       report({event:'keydown', key:e.key, code:e.code, keyCode:e.keyCode});
     }, 0); });
-    if(Q.get('keys') && !soundChecked){ soundChecked = true; Sounds.check().then(function(r){ report({event:'sound', state:r}); }, function(x){ report({event:'sound', failed:String(x)}); }); }
     if(!name) return;
     lastUsed = lastPress = Date.now();
     e.preventDefault(); if(Q.get('keys')) timeMove();
@@ -255,7 +257,7 @@
   setInterval(tick, 1000); setInterval(wallpaper, WALLPAPER_EVERY_MS); setInterval(syncClock, CLOCK_SYNC_EVERY_MS);
   document.fonts.ready.then(show);
   // The stock home mutes this app's sound for its ads and can leave it muted: nothing was heard until this was switched off.
-  TVSystem.call('Audio', 'SetAdMuteState', false).catch(function(e){ report({event:'sound', failed:e.message}); });
+  TVSystem.call('Audio', 'SetAdMuteState', false).then(function(r){ report({event:'sound', unmuted:r}); }, function(e){ report({event:'sound', failed:e.message}); });
   setTimeout(Sounds.prepare, 1500);      // after the photo is up
   report({event:'load', hasFocus:document.hasFocus(), visibility:document.visibilityState, size:innerWidth+'x'+innerHeight,
           readyMs:Math.round(performance.now()), ua:navigator.userAgent});
