@@ -2,6 +2,7 @@
 (function(){
   'use strict';
   var Q = new URLSearchParams(location.search);
+  var ON_MAC = location.port==='8765';                    // served by server.py: its phone remote and logs are there too
   var OPEN_TIMEOUT_MS = 12000, TOAST_MS = 3500, PRESSED_MS = 2000, POLL_RETRY_MS = 3000;
   var WALLPAPER_EVERY_MS = 60*1000, FADE_MS = 1200, AWAKE_EVERY_MS = 3*60*1000, AWAKE_CHECK_MS = 15000, STAY_AWAKE_MS = 2*60*60*1000, CLOCK_SYNC_EVERY_MS = 10*60*1000, IST_OFFSET_MS = 330*60000;
   var $ = function(id){ return document.getElementById(id); };
@@ -15,7 +16,7 @@
   function post(url, data){
     return fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
   }
-  function report(data){ if(Q.get('keys')) post('/log', data).catch(function(){}); }
+  function report(data){ if(ON_MAC && Q.get('keys')) post('/log', data).catch(function(){}); }
 
   // ---- what is highlighted
   function mark(list, i){ list.forEach(function(el,k){ el.classList.toggle('on', k===i); }); }
@@ -73,7 +74,6 @@
   function hideToast(){ $('toast').className = ''; }
   function doneOpening(){ clearTimeout(opening); opening = null; hideToast(); }
   var HOTSTAR = 'https://livingroom.hotstar.com/?platform=coolita&customPlatform=true';   // a web app: the old home never loads
-  var ON_MAC = location.port==='8765';                    // served by server.py: its phone remote and logs are there too
   var OPEN = {
     youtube:function(){ return TVKeys.open('Cobalt'); },
     hotstar:function(){ location.href = HOTSTAR; return Promise.resolve(); },
