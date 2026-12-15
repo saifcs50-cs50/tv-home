@@ -2,8 +2,8 @@
 (function(){
   'use strict';
   var Q = new URLSearchParams(location.search);
-  var ON_MAC = location.port==='8765';                    // served by server.py: its phone remote and logs are there too
-  var OPEN_TIMEOUT_MS = 12000, TOAST_MS = 3500, PRESSED_MS = 2000, POLL_RETRY_MS = 3000;
+  var ON_MAC = location.port==='8765';                    // served by server.py for testing: it keeps the logs
+  var OPEN_TIMEOUT_MS = 12000, TOAST_MS = 3500, PRESSED_MS = 2000;
   var WALLPAPER_EVERY_MS = 60*1000, FADE_MS = 1200, AWAKE_EVERY_MS = 3*60*1000, AWAKE_CHECK_MS = 15000, STAY_AWAKE_MS = 2*60*60*1000, CLOCK_SYNC_EVERY_MS = 10*60*1000, IST_OFFSET_MS = 330*60000;
   var $ = function(id){ return document.getElementById(id); };
   var all = function(selector){ return [].slice.call(document.querySelectorAll(selector)); };
@@ -78,8 +78,7 @@
     youtube:function(){ return TVKeys.open('Cobalt'); },
     hotstar:function(){ location.href = HOTSTAR; return Promise.resolve(); },
     normal:function(){                                    // the TV's own home: stop our helper first, or it would put us back
-      var told = ON_MAC ? post('/exit', {}).then(function(r){ if(!r.ok) throw new Error('exit failed'); }) : Promise.reject();
-      return told.catch(function(){ return TVKeys.close('WebKitBrowser').then(function(){ return TVKeys.close('ChromeHtmlApp'); }); });
+      return TVKeys.close('WebKitBrowser').then(function(){ return TVKeys.close('ChromeHtmlApp'); });
     }
   };
   function launch(app, name){
@@ -89,7 +88,7 @@
     OPEN[app]().catch(function(e){ doneOpening(); toast("Couldn't open "+name); report({event:'open-failed', app:app, why:String(e)}); });
   }
 
-  // ---- input: the TV remote (real key events) and the phone/Mac remote (server.py /poll) both end up in press()
+  // ---- input: real key events, from the TV remote or the phone remote (which presses the TV's own buttons)
   var KEY_NAMES = {ArrowLeft:'left', ArrowRight:'right', ArrowUp:'up', ArrowDown:'down', Enter:'enter', Escape:'back', Backspace:'back', GoBack:'back', BrowserBack:'back'};
   var KEY_CODES = {37:'left', 39:'right', 38:'up', 40:'down', 13:'enter', 8:'back', 27:'back', 461:'back', 10009:'back'};
   var ACTIONS = {
@@ -160,13 +159,6 @@
     e.preventDefault(); if(Q.get('keys')) timeMove();
     press(name);
   });
-  if(ON_MAC) (function poll(since){
-    fetch('/poll?since='+since, {cache:'no-store'}).then(function(r){
-      if(!r.ok) throw new Error('poll '+r.status);
-      return r.json();
-    }).then(function(d){ d.keys.forEach(press); poll(d.seq); })
-      .catch(function(){ setTimeout(function(){ poll(since); }, POLL_RETRY_MS); });
-  })(-1);
   document.addEventListener('visibilitychange', function(){
     report({event:'visibility', state:document.visibilityState});
     if(!document.hidden && opening) doneOpening();
