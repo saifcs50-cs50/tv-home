@@ -1,123 +1,118 @@
-// URL flags: ?keys=1 show and log every key, ?hour=17.5 preview a time of day.
+// The home itself: what is highlighted, the buttons, power and staying awake. The other parts are in their own files.
+// URL flags: ?keys=1 show and log every key, ?hour=17.5 preview a time of day, ?quiet=3 rest after 3 s, ?do=off switch the TV off,
+// ?fc=1 time every move (framecheck.js), ?sw=1 keep a copy on http too, ?sw=0 remove it.
 (function(){
   'use strict';
-  var Q = new URLSearchParams(location.search);
-  var ON_MAC = location.port==='8765';                    // served by server.py for testing: it keeps the logs
-  var OPEN_TIMEOUT_MS = 12000, TOAST_MS = 3500, PRESSED_MS = 2000, POWER_AGAIN_MS = 3000;
-  var WALLPAPER_EVERY_MS = 60*1000, FADE_MS = 1200, AWAKE_EVERY_MS = 3*60*1000, AWAKE_CHECK_MS = 15000, FIRST_AWAKE_MS = 2500, STAY_AWAKE_MS = 2*60*60*1000, CLOCK_SYNC_EVERY_MS = 10*60*1000, IST_OFFSET_MS = 330*60000;
-  var $ = function(id){ return document.getElementById(id); };
-  var all = function(selector){ return [].slice.call(document.querySelectorAll(selector)); };
+  var Q = Home.Q, $ = Home.$, all = Home.all, report = Home.report, toast = Home.toast;
+  var PRESSED_MS = 600, REPORT_MS = 400, DIP_MS = 120, POWER_AGAIN_MS = 3000, CONNECT_MS = 5000, WALLPAPER_EVERY_MS = 60*1000;
+  var AWAKE_EVERY_MS = 3*60*1000, AWAKE_CHECK_MS = 15000, SLEPT_MS = 2*60*1000, FIRST_AWAKE_MS = 2500, STAY_AWAKE_MS = 2*60*60*1000;
   var apps = all('.app'), buttons = all('.round');
   var place = {area:'dock', dock:0, top:0, row:0};          // area: dock, top or panel
-  var rows = [], opening = null, toastTimer;
   var glow = $('glow'), dockX = apps.map(function(a){ return a.offsetLeft-apps[0].offsetLeft; });   // measured once: no layout work per press
   var lastUsed = Date.now(), lastPress = lastUsed;        // by a person; by anyone, our own awake press included
-
-  function post(url, data){
-    return fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
+  var switchOff = Q.get('do')==='off';                    // the phone app's way of switching the TV off
+  if(switchOff){                                          // out of the address first, so a reload never does it again
+    var rest = new URLSearchParams(location.search); rest.delete('do');
+    history.replaceState(null, '', location.pathname+(String(rest) ? '?'+rest : ''));
   }
-  function report(data){ if(ON_MAC && Q.get('keys')) post('/log', data).catch(function(){}); }
 
   // ---- what is highlighted
   function mark(list, i){ list.forEach(function(el,k){ el.classList.toggle('on', k===i); }); }
   function show(){
     glow.classList.toggle('away', place.area!=='dock');
     glow.style.transform = 'translate3d('+dockX[place.dock]+'px,0,0)';
+    mark(apps, place.area==='dock' ? place.dock : -1);
     mark(buttons, place.area==='top' ? place.top : -1);
-    mark(all('.row'), place.area==='panel' ? place.row : -1);
+    if(place.area==='panel') Panels.show(place.row);
   }
-  function within(i, list){ return Math.max(0, Math.min(list.length-1, i)); }
+  function within(i, count){ return Math.max(0, Math.min(count-1, i)); }
 
-  // ---- round buttons and their menus. A row: {text, note, run}
-  function wallpaperRows(){
-    var chosen = saved('wallpaper');
-    return [{id:'', name:'Follow the day'}].concat(WALLPAPERS).map(function(w){
-      return {text:w.name, note:chosen===w.id ? 'On' : '', run:function(){ save('wallpaper', w.id); wallpaper(); fill('wallpaper'); }};
-    });
-  }
-  function wifiRows(){
-    var net = {};
-    try { net = JSON.parse(window.qjyBrowser.deviceInfo).netInfo || {}; } catch(e) { /* not on the TV */ }
-    if(!net.connected) return [{text:'Wi-Fi', note:'No details'}];
-    return [{text:net.name || 'Connected', note:net.type==='wireless' ? net.strength+'%' : 'Cable'}, {text:'TV address', note:net.ip}];
-  }
-  function tvRows(){
-    return [{text:'Go to normal TV', note:'HDMI, settings', run:function(){ closePanel(); launch('normal', 'Normal TV'); }},
-            {text:'Button sounds', note:saved('sounds')==='off' ? 'Off' : 'On', run:function(){ save('sounds', saved('sounds')==='off' ? '' : 'off'); fill('tv'); }},
-            {text:'Reload launcher', run:function(){ location.reload(); }}];
-  }
-  var PANELS = {wallpaper:wallpaperRows, wifi:wifiRows, tv:tvRows};
-  function fill(name){
-    rows = PANELS[name]();
-    $('panel').replaceChildren.apply($('panel'), rows.map(function(r){
-      var el = document.createElement('div'), note = document.createElement('small');
-      el.className = 'row'; el.textContent = r.text; note.textContent = r.note || ''; el.appendChild(note);
-      return el;
-    }));
-    show();
-  }
+  // ---- round buttons and their menus
   function openPanel(button){
-    place.area = 'panel'; place.row = 0;
-    button.classList.add('open'); $('panel').hidden = false;
-    fill(button.dataset.panel);
+    place.area = 'panel';
+    button.classList.add('open'); Panels.open(button.dataset.panel);
+    place.row = Panels.startRow(); show();
   }
   function closePanel(){
     buttons.forEach(function(b){ b.classList.remove('open'); });
-    $('panel').hidden = true; place.area = 'top'; show();
+    Panels.close(); place.area = 'top'; show();
   }
 
-  // ---- opening apps
-  function toast(message, stay){
-    $('toast').textContent = message; $('toast').className = 'show';
-    clearTimeout(toastTimer); if(!stay) toastTimer = setTimeout(hideToast, TOAST_MS);
+  // ---- apps
+  function launch(tile){
+    if(!Opening.confirmed(tile.dataset.app)) return;
+    if(place.area==='panel') closePanel();
+    place.area = 'dock'; place.dock = apps.indexOf(tile);
+    Opening.open(tile); show();
   }
-  function hideToast(){ $('toast').className = ''; }
-  function doneOpening(){ clearTimeout(opening); opening = null; hideToast(); }
-  var HOTSTAR = 'https://livingroom.hotstar.com/?platform=coolita&customPlatform=true';   // a web app: the old home never loads
-  var OPEN = {
-    youtube:function(){ return TVKeys.open('Cobalt'); },
-    hotstar:function(){ location.href = HOTSTAR; return Promise.resolve(); },
-    normal:function(){                                    // the TV's own home: stop our helper first, or it would put us back
-      return TVKeys.close('WebKitBrowser').then(function(){ return TVKeys.close('ChromeHtmlApp'); });
-    }
-  };
-  function launch(app, name){
-    if(opening) return;
-    toast('Opening '+name+'...', true);
-    opening = setTimeout(doneOpening, OPEN_TIMEOUT_MS);
-    OPEN[app]().catch(function(e){ doneOpening(); toast("Couldn't open "+name); report({event:'open-failed', app:app, why:String(e)}); });
+  // ---- TV inputs (inputs.js): the menu closes, and the TV menu button stays highlighted for when our page comes back
+  function showInput(input){
+    if(place.area==='panel') closePanel();
+    TVInputs.show(input);
   }
+  Panels.set({
+    normalTV:function(){ launch(apps.filter(function(a){ return a.dataset.app==='normal'; })[0]); },
+    showInput:showInput,
+    refilled:function(){ if(place.area==='panel'){ place.row = within(place.row, Panels.count()); show(); } }     // the inputs came in
+  });
+  Opening.onChange(show);
 
   // ---- input: real key events, from the TV remote or the phone remote (which presses the TV's own buttons)
-  var KEY_NAMES = {ArrowLeft:'left', ArrowRight:'right', ArrowUp:'up', ArrowDown:'down', Enter:'enter', Escape:'back', Backspace:'back', GoBack:'back', BrowserBack:'back'};
-  var KEY_CODES = {37:'left', 39:'right', 38:'up', 40:'down', 13:'enter', 8:'back', 27:'back', 461:'back', 10009:'back'};
+  var KEY_NAMES = {ArrowLeft:'left', ArrowRight:'right', ArrowUp:'up', ArrowDown:'down', Enter:'enter', Escape:'back', Backspace:'back', GoBack:'back', BrowserBack:'back',
+                   Home:'home', GoHome:'home', BrowserHome:'home'};
+  var KEY_CODES = {37:'left', 39:'right', 38:'up', 40:'down', 13:'enter', 8:'back', 27:'back', 461:'back', 10009:'back', 36:'home', 172:'home'};
   var ACTIONS = {
     dock: {
-      left:function(){ place.dock = within(place.dock-1, apps); },
-      right:function(){ place.dock = within(place.dock+1, apps); },
+      left:function(){ place.dock = within(place.dock-1, apps.length); },
+      right:function(){ place.dock = within(place.dock+1, apps.length); },
       up:function(){ place.area = 'top'; },
-      enter:function(){ var a = apps[place.dock]; launch(a.dataset.app, a.dataset.name); }
+      enter:function(){ launch(apps[place.dock]); }
     },
     top: {
-      left:function(){ place.top = within(place.top-1, buttons); },
-      right:function(){ place.top = within(place.top+1, buttons); },
+      left:function(){ place.top = within(place.top-1, buttons.length); },
+      right:function(){ place.top = within(place.top+1, buttons.length); },
       down:function(){ place.area = 'dock'; },
       back:function(){ place.area = 'dock'; },
       enter:function(){ openPanel(buttons[place.top]); }
     },
     panel: {
       up:function(){ if(place.row===0) closePanel(); else place.row--; },
-      down:function(){ place.row = within(place.row+1, rows); },
-      left:function(){ closePanel(); },
-      back:function(){ closePanel(); },
-      enter:function(){ var r = rows[place.row]; if(r.run) r.run(); }
+      down:function(){ place.row = within(place.row+1, Panels.count()); },
+      left:function(){ panelBack(); },
+      back:function(){ panelBack(); },
+      enter:function(){
+        var menu = Panels.current(), at = place.row;
+        Panels.run(at);
+        if(place.area!=='panel') return;
+        if(Panels.current()!==menu){ place.row = Panels.startRow(); return; }   // a list inside the menu opened
+        Panels.refill(); place.row = within(at, Panels.count());                  // the notes may have changed
+      }
     }
   };
-  function soundsOn(){ return (!Q.get('keys') || !!Q.get('sounds')) && saved('sounds')!=='off'; }       // ?keys=1 is testing: silent
+  function panelBack(){                                   // from TV inputs to the TV menu; from a menu to its button
+    var at = Panels.up();
+    if(at<0) closePanel(); else place.row = at;
+  }
+  function soundsOn(){ return (!Q.get('keys') || !!Q.get('sounds')) && Home.saved('sounds')!=='off'; }       // ?keys=1 is testing: silent
   function sound(name){
-    Sounds.play(name).then(function(){ report({event:'sound', played:name}); }, function(e){ report({event:'sound', failed:String(e)}); });   // no sound is fine
+    requestAnimationFrame(function(){ setTimeout(function(){           // the move gets the first frame to itself
+      Sounds.play(name).then(function(){ report({event:'sound', played:name}); }, function(e){ report({event:'sound', failed:String(e)}); });   // no sound is fine
+    }, 0); });
   }
   function press(name){
+    if(TVInputs.isOpen()){                                // an input shows: only Back and Home do anything, and both bring our page back
+      if(name!=='back' && name!=='home') return;
+      TVInputs.leave();
+      if(soundsOn()) sound('back');
+      return;
+    }
+    if(name!=='enter') Opening.disarm();
+    if(Opening.busy()){                                   // only Back does anything while an app is opening
+      if(name!=='back') return;
+      Opening.cancel();
+      if(soundsOn()) sound('back');
+      return;
+    }
     var action = ACTIONS[place.area][name], before = JSON.stringify(place);
     if(!action) return;
     action(); show();
@@ -134,11 +129,20 @@
     AudioVolumeDown:'M4 9.5v5h3.5L12 18.500V5.500L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6',
     AudioVolumeMute:'M4 9.5v5h3.5L12 18.500V5.500L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5'
   };
-  var pressedTimer;
+  var SVG = 'http://www.w3.org/2000/svg', pressedTimer, nowIcon;
+  var icons = Object.keys(ICONS).reduce(function(made, name){          // all made once, ahead of time: a press only shows one
+    var svg = document.createElementNS(SVG, 'svg'), path = document.createElementNS(SVG, 'path');
+    svg.setAttribute('viewBox', '0 0 24 24'); path.setAttribute('d', ICONS[name]);
+    svg.appendChild(path); $('pressed').appendChild(svg); made[name] = svg;
+    return made;
+  }, {});
   function showPressed(name){
-    var icon = ICONS[name], path = $('pressed').querySelector('path');
+    var icon = icons[name];
     if(!icon) return;
-    if(path.getAttribute('d')!==icon) path.setAttribute('d', icon);
+    if(icon!==nowIcon){
+      if(nowIcon) nowIcon.classList.remove('now');
+      icon.classList.add('now'); nowIcon = icon;
+    }
     $('pressed').className = 'show';
     clearTimeout(pressedTimer); pressedTimer = setTimeout(function(){ $('pressed').className = ''; }, PRESSED_MS);
   }
@@ -152,11 +156,12 @@
   }
   // ---- power: the TV leaves its power button to the home page, so this does what the stock page does
   var isOff = false, lastPower = 0;
+  function awake(){ isOff = false; lastUsed = lastPress = Date.now(); Quiet.wake(); }
   function power(){
     var again = Date.now()-lastPower < POWER_AGAIN_MS;
     lastPower = Date.now();
     if(again) return;                                     // an impatient second press must not undo the first
-    if(isOff){ isOff = false; return; }                   // this press is waking the TV up
+    if(isOff){ awake(); return; }                         // this press is waking the TV up
     isOff = true;
     TVKeys.tellHelper().catch(function(e){ report({event:'helper', failed:e.message}); })       // it puts our page back before the TV sleeps
       .then(function(){ return TVSystem.call('Setting', 'powerOff'); }).then(function(r){
@@ -166,98 +171,83 @@
   }
   TVSystem.on('PowerEvt1.0', function(p){                 // DCOff: going to standby, DCOn: back on
     report({event:'power', tv:p});
-    if(p && p.DCOn){ isOff = false; lastUsed = lastPress = Date.now(); }
+    if(p && p.DCOn){ awake(); TVInputs.leave(); }           // wake up on our home
     else if(p && p.DCOff) isOff = true;
   });
+  var dipTimer;
+  function dip(){                                         // OK: what is highlighted gives way a little
+    document.body.classList.add('pressing');
+    clearTimeout(dipTimer); dipTimer = setTimeout(function(){ document.body.classList.remove('pressing'); }, DIP_MS);
+  }
+  var woke = false;                                       // was the last press only a wake-up?
   document.addEventListener('keydown', function(e){
     if(e.key==='PowerOff'){ e.preventDefault(); report({event:'keydown', key:e.key}); power(); return; }
     var name = KEY_NAMES[e.key] || KEY_CODES[e.keyCode];
+    if(name==='home' && !TVInputs.isOpen()) name = undefined;          // on our home, Home is left to the TV as before
     requestAnimationFrame(function(){ setTimeout(function(){          // after the move has started, so it never waits for this
       showPressed(name || e.key);
-      report({event:'keydown', key:e.key, code:e.code, keyCode:e.keyCode});
     }, 0); });
-    if(!name) return;
-    lastUsed = lastPress = Date.now();
+    setTimeout(function(){ report({event:'keydown', key:e.key, code:e.code, keyCode:e.keyCode}); }, REPORT_MS);   // after the move
+    if(name==='enter' && !e.repeat) dip();
+    if(!name) return;                                     // volume, and our own awake press, leave quiet mode alone
+    lastUsed = lastPress = Date.now(); isOff = false;     // a button reached us, so the TV is on, whatever we missed
     e.preventDefault(); if(Q.get('keys')) timeMove();
-    press(name);
+    if(e.repeat && (woke || name==='enter')) return;      // a held OK is one OK; the hold that woke it does nothing more
+    woke = Quiet.wake();
+    if(!woke) press(name);
   });
+  function back(){ Opening.end(); Quiet.wake(); TVInputs.leave(); }         // the home is in front again
   document.addEventListener('visibilitychange', function(){
     report({event:'visibility', state:document.visibilityState});
-    if(!document.hidden && opening) doneOpening();
+    if(!document.hidden) back();
+  });
+  addEventListener('pageshow', function(e){ if(e.persisted) back(); });          // Back out of JioHotstar
+  Quiet.start(function(){ return !Opening.busy() && !TVInputs.isOpen(); }, function(){     // no quiet mode over an input
+    if(place.area!=='dock'){ closePanel(); place.area = 'dock'; }
+    Opening.disarm(); Home.hideToast(); show();
   });
 
-  // ---- wallpaper: one photo in memory, two only while they cross-fade
-  function saved(name){ try { return localStorage.getItem(name) || ''; } catch(e) { return ''; } }
-  function save(name, value){ try { localStorage.setItem(name, value); } catch(e) { toast("Couldn't save that choice"); } }
-  function photoForHour(hour){
-    return WALLPAPERS.filter(function(w){ return w.from<=hour; }).pop() || WALLPAPERS[WALLPAPERS.length-1];   // after midnight: still night
-  }
-  var current = '';
-  function wallpaper(){
-    var d = nowIST(), hour = Q.get('hour') ? +Q.get('hour') : d.getUTCHours()+d.getUTCMinutes()/60;
-    var id = saved('wallpaper') || photoForHour(hour).id, src = 'wallpapers/'+id+'.jpg?v=2', image = new Image();
-    if(id===current) return;
-    current = id;
-    image.onload = function(){
-      if(id!==current) return;
-      var old = all('.photo');
-      image.className = 'photo'; $('photos').appendChild(image);
-      report({event:'photo', id:id, shownMs:Math.round(performance.now())});
-      requestAnimationFrame(function(){ requestAnimationFrame(function(){ image.classList.add('on'); }); });
-      setTimeout(function(){ old.forEach(function(p){ p.remove(); }); }, FADE_MS);
-    };
-    image.onerror = function(){ current = ''; report({event:'photo', id:id, failed:true}); };          // tried again on the next check
-    image.src = src;
-  }
-
-  // ---- clock: the server's time (the TV's can be wrong), always IST
-  var offset = 0, shown = '';
-  function syncClock(){
-    var t0 = Date.now();
-    return fetch('/index.html', {method:'HEAD', cache:'no-store'}).then(function(r){
-      var date = new Date(r.headers.get('Date')).getTime();
-      if(date) offset = date+500-(t0+Date.now())/2;      // the Date header has 1 s resolution
-    }).catch(function(){}).then(tick);                   // no server: the TV's own clock is the best we have
-  }
-  var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-  function nowIST(){ return new Date(Date.now()+offset+IST_OFFSET_MS); }   // read with getUTC*
-  function tick(){
-    var d = nowIST(), h = d.getUTCHours(), m = d.getUTCMinutes(), text = ((h%12)||12)+':'+(m<10?'0':'')+m;
-    if(text===shown) return;                              // repaint once a minute, not every second
-    shown = text;
-    $('time').textContent = text;
-    $('ampm').textContent = h<12 ? 'AM' : 'PM';
-    $('date').textContent = DAYS[d.getUTCDay()]+', '+d.getUTCDate()+' '+MONTHS[d.getUTCMonth()];
-  }
   // The TV shows its ad screensaver after about 5 minutes without a button. Press a harmless one before that, for up to 2 hours.
   function stayAwake(){
     lastPress = Date.now();
     TVKeys.press('play').then(function(){ report({event:'awake'}); }, function(e){ report({event:'awake', failed:e.message}); });
   }
+  var lastCheck = Date.now();
   setInterval(function(){
-    var now = Date.now();
-    if(document.hidden || isOff || opening || now-lastUsed > STAY_AWAKE_MS || now-lastPress < AWAKE_EVERY_MS) return;
+    var now = Date.now(), slept = now-lastCheck > SLEPT_MS;
+    lastCheck = now;                                      // we stood still for minutes: the TV was in standby, and its "on" message can get lost
+    if(slept && !document.hidden){ awake(); report({event:'slept'}); }
+    if(document.hidden || isOff || Opening.busy() || TVInputs.isOpen() || now-lastUsed > STAY_AWAKE_MS || now-lastPress < AWAKE_EVERY_MS) return;   // no Play pressed into an HDMI device
     stayAwake();
   }, AWAKE_CHECK_MS);
-  if(!Q.get('asleep')) setTimeout(stayAwake, FIRST_AWAKE_MS);      // asleep: loaded while the TV switches off, a button press could stop that
+  // asleep: loaded while the TV switches off, a button press could stop that. The same for a page that is about to switch it off.
+  if(!Q.get('asleep') && !switchOff) setTimeout(stayAwake, FIRST_AWAKE_MS);
   if(Q.get('ask')) ['getFastBootEnable','getWakeOnNetwrokEnable','getLanguage'].forEach(function(m){       // read only
     TVSystem.call('Setting', m).then(function(r){ report({event:'ask', what:m, answer:r}); }, function(e){ report({event:'ask', what:m, failed:e.message}); });
   });
   if(Q.get('selftest')){              // proof that this page can do both jobs without the Mac: YouTube opens only if the button press worked
-    setTimeout(function(){ TVKeys.press('play').then(function(){ launch('youtube', 'YouTube'); }, function(e){ toast('Self-test failed: '+e.message, true); }); }, 4000);
+    setTimeout(function(){ TVKeys.press('play').then(function(){ launch(apps[0]); }, function(e){ toast('Self-test failed: '+e.message, 60000); }); }, 4000);
+  }
+  if(Q.get('fc')){                    // the frame checker, only when asked for
+    var checker = document.createElement('script'); checker.src = 'framecheck.js'; document.body.appendChild(checker);
   }
   if(Q.get('keys')){                  // what does our page notice when the TV's screensaver covers it?
     ['blur','focus','pagehide','freeze','resize'].forEach(function(n){ addEventListener(n, function(){ report({event:n}); }); });
     var frames = 0; (function count(){ frames++; requestAnimationFrame(count); })();
     setInterval(function(){ report({event:'beat', frames:frames, focus:document.hasFocus(), state:document.visibilityState}); frames = 0; }, 15000);
   }
-  show(); tick();
-  syncClock().then(wallpaper);
-  setInterval(tick, 1000); setInterval(wallpaper, WALLPAPER_EVERY_MS); setInterval(syncClock, CLOCK_SYNC_EVERY_MS);
+  show();
+  Clock.start(Photos.show); Photos.show();                // both at once, with the saved correction; the sync fixes them if it must
+  setInterval(Photos.show, WALLPAPER_EVERY_MS);
   document.fonts.ready.then(show);
   // The stock home mutes this app's sound for its ads and can leave it muted: nothing was heard until this was switched off.
-  TVSystem.call('Audio', 'SetAdMuteState', false).then(function(r){ report({event:'sound', unmuted:r}); }, function(e){ report({event:'sound', failed:e.message}); });
+  var unmuted = TVSystem.call('Audio', 'SetAdMuteState', false);
+  unmuted.then(function(r){ report({event:'sound', unmuted:r}); }, function(e){ report({event:'sound', failed:e.message}); });
+  if(switchOff){                      // any answer from the TV means we are connected; then do what the power button does, once
+    var gaveUp = false, tooLong = setTimeout(function(){ gaveUp = true; toast("Couldn't reach the TV to switch it off", 8000); }, CONNECT_MS);
+    var connected = function(){ if(gaveUp) return; clearTimeout(tooLong); power(); };
+    unmuted.then(connected, connected);
+  }
   setTimeout(Sounds.prepare, 1500);      // after the photo is up
   report({event:'load', hasFocus:document.hasFocus(), visibility:document.visibilityState, size:innerWidth+'x'+innerHeight,
           readyMs:Math.round(performance.now()), ua:navigator.userAgent});

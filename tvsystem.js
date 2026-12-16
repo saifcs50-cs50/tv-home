@@ -18,16 +18,20 @@ window.TVSystem = (function(){
           if(one.error!==undefined) w.no(new Error(JSON.stringify(one.error))); else w.yes(one.result);
         });
       };
-      socket.onclose = function(){ setTimeout(function(){ ready = connect(); ready.then(resolve); }, RETRY_MS); };
+      socket.onclose = function(){                        // calls made from now on wait for the next connection
+        ready = new Promise(function(again){ setTimeout(function(){ connect().then(again); }, RETRY_MS); });
+        ready.then(resolve);
+      };
     });
   }
   setInterval(function(){ if(socket.readyState===WebSocket.OPEN) socket.send('hi, are you there?'); }, KEEP_ALIVE_MS);   // as the stock page does
   return {
     call: function(service, method, params){
       return new Promise(function(yes, no){
-        setTimeout(function(){ no(new Error(service+'.'+method+': no answer')); }, ANSWER_MS);
+        var id = nextId++, tooLate = false;
+        setTimeout(function(){ tooLate = true; delete waiting[id]; no(new Error(service+'.'+method+': no answer')); }, ANSWER_MS);
         ready.then(function(){
-          var id = nextId++;
+          if(tooLate) return;                             // we already said it failed: switching the TV off now would be a surprise
           waiting[id] = {yes:yes, no:no};
           socket.send(btoa(JSON.stringify({skyrpc:'1.0', id:id, service:service, method:method, params:params})));
         });

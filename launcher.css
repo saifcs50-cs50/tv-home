@@ -1,50 +1,131 @@
-/* Drawn 1:1 for the TV's 1280x720 screen. Weak GPU: no backdrop blur, and only #glow moves (by transform). */
-@font-face{font-family:Manrope;src:url(fonts/manrope.woff2) format("woff2");font-weight:200 800;font-display:swap}
-:root{--edge:74px;--cell:196px;--line:rgba(255,255,255,.5);--move:150ms cubic-bezier(.2,.8,.2,1)}
+/* Drawn 1:1 for the TV's 1280x720 screen. Weak GPU: no backdrop blur, and only transform and opacity ever move.
+   Steady 60 Hz: what moves keeps its own layer (will-change) all the time, so nothing is drawn again during or right after a move.
+   Everything sits on whole pixels (no 1.5 px borders: they put moving text half a pixel off, so it looked soft). The photo and the shade stay one still layer. Check with tests/layers.mjs. */
+@font-face{font-family:Manrope;src:url(fonts/manrope.woff2?v=1) format("woff2");font-weight:200 800;font-display:swap}
+:root{--edge:74px;--cell:196px;--line:rgba(255,255,255,.2);--glass:rgba(16,30,50,.62);--ink:#1b2a3d;
+      /* one set of motion: std for what moves, dec for what arrives, acc for what leaves, slow for long fades */
+      --std:cubic-bezier(.2,0,0,1);--dec:cubic-bezier(.05,.7,.1,1);--acc:cubic-bezier(.3,0,1,1);--slow:cubic-bezier(.4,0,.2,1);
+      --move:180ms var(--std);--rest:opacity 1400ms var(--slow)}
 *{box-sizing:border-box;margin:0}
-html,body{height:100%;overflow:hidden;background:#10151c;color:#fff;font-family:Manrope,Roboto,"Helvetica Neue",Arial,sans-serif}
-body{position:relative;width:1280px;height:720px}
+/* photos.js puts the photo's tiny copy on html, under everything, for the first frame */
+html{background-color:#10151c;background-size:1280px 720px;background-repeat:no-repeat}
+html,body{height:100%;overflow:hidden}
+body{position:relative;width:1280px;height:720px;color:#fff;font-family:Manrope,Roboto,"Helvetica Neue",Arial,sans-serif}
 svg{display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
-#photos,#shade,.photo{position:absolute;inset:0;width:1280px;height:720px}
-.photo{object-fit:cover;opacity:0;transition:opacity 900ms linear}
+#photos,#shade,#dim,.photo{position:absolute;inset:0;width:1280px;height:720px}
+.photo{object-fit:cover;opacity:0;transition:opacity 1200ms var(--slow)}
 .photo.on{opacity:1}
 #photos,#shade,#dock,#top,#clock{contain:layout style}
-#shade{background:linear-gradient(180deg,rgba(10,18,32,.22) 0,rgba(10,18,32,0) 34%,rgba(10,18,32,0) 56%,rgba(10,18,32,.24) 100%)}
+/* darker behind the clock and the dock: white text has to read on snow and sand too */
+#shade{background:linear-gradient(180deg,rgba(6,12,22,.30) 0,rgba(6,12,22,0) 30%,rgba(6,12,22,0) 56%,rgba(6,12,22,.28) 68%,rgba(6,12,22,.52) 78%,rgba(6,12,22,.58) 100%);
+       transition:opacity 240ms var(--dec)}
 
-#clock{position:absolute;left:var(--edge);top:46px;text-shadow:0 1px 14px rgba(8,16,28,.5)}
-#time{font-size:82px;font-weight:200;letter-spacing:-4px;line-height:1;font-variant-numeric:tabular-nums}
+#clock{position:absolute;left:var(--edge);top:46px;text-shadow:0 1px 3px rgba(8,16,28,.55),0 1px 14px rgba(8,16,28,.65);transition:transform 4s ease;will-change:transform}
+/* a soft patch of dusk behind the clock: it has to read on sand and snow too */
+#clock::before{content:"";position:absolute;left:-90px;top:-70px;width:520px;height:270px;z-index:-1;
+               background:radial-gradient(closest-side,rgba(8,16,30,.3),rgba(8,16,30,0))}
+#time{margin-left:-8px;font-size:82px;font-weight:300;letter-spacing:-3px;line-height:1;font-variant-numeric:tabular-nums}
 #ampm{font-size:23px;font-weight:500;letter-spacing:1px;margin-left:14px}
-#date{font-size:18px;font-weight:700;letter-spacing:3.2px;margin-top:10px;text-transform:uppercase}
+#date{font-size:20px;font-weight:600;letter-spacing:2.5px;margin-top:10px;text-transform:uppercase}
+#offline{font-size:20px;font-weight:600;margin-top:8px}
+#offline[hidden]{display:none}
 
-#top{position:absolute;right:var(--edge);top:62px;display:flex;gap:16px}
-.round{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.2)}
-.round svg{width:27px;height:27px}
-.round.on,.round.open{background:#fff;color:#1b2a3d}
+#top{position:absolute;right:var(--edge);top:62px;display:flex;gap:16px;transition:opacity 220ms ease}
+.round{position:relative;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:var(--glass);
+       border:1px solid var(--line)}
+.round svg{position:relative;width:27px;height:27px;stroke-width:2.2}
+/* highlighted: a white disc grows in, the icon turns dark, the name drops in under it */
+.round::before{content:"";position:absolute;inset:-1px;border-radius:50%;background:#fff;opacity:0;transform:scale(.6);
+               transition:opacity 140ms var(--std),transform 200ms var(--dec);will-change:transform,opacity}
+.round.on,.round.open{color:var(--ink);transition:color 0s linear 60ms}
+.round.on::before,.round.open::before{opacity:1;transform:none}
+.round::after{content:attr(data-label);position:absolute;top:64px;left:50%;transform:translate3d(-50%,-6px,0);opacity:0;white-space:nowrap;
+              padding:5px 14px;border-radius:18px;background:var(--glass);color:#fff;font-size:20px;font-weight:700;
+              transition:opacity 160ms var(--std),transform 200ms var(--dec);will-change:transform,opacity}
+.round:last-child::after{left:auto;right:0;transform:translate3d(0,-6px,0)}
+.round.on::after{opacity:1;transform:translate3d(-50%,0,0)}
+.round:last-child.on::after{transform:none}
 
-#panel{position:absolute;right:var(--edge);top:134px;width:384px;padding:10px;border-radius:32px;
-       background:rgba(24,42,68,.74);border:1.5px solid var(--line)}
+#panel{position:absolute;z-index:2;right:var(--edge);top:134px;width:420px;padding:10px;border-radius:32px;
+       background:rgba(20,36,60,.86);border:1px solid var(--line);transform-origin:calc(100% - 27px) -18px;
+       animation:open 200ms var(--dec);transition:opacity 240ms var(--dec);will-change:transform,opacity}
 #panel[hidden]{display:none}
-.row{display:flex;justify-content:space-between;align-items:center;height:50px;padding:0 18px;border-radius:22px;
-     border:1.5px solid transparent;font-size:20px;font-weight:700}
-.row small{font-size:16px;font-weight:600;opacity:.75}
-.row.on{background:rgba(255,255,255,.24);border-color:rgba(255,255,255,.85)}
+/* grows out of the button that opened it, and goes back there */
+#panel[data-from=wifi]{transform-origin:calc(100% - 97px) -18px}
+#panel[data-from=wallpaper]{transform-origin:calc(100% - 167px) -18px}
+#panel.closing{animation:none;opacity:0;transform:scale(.97);transition:opacity 130ms var(--acc),transform 130ms var(--acc)}
+@keyframes open{from{opacity:0;transform:scale(.94)}}
+.view{position:relative;overflow:hidden}
+.list{transition:transform var(--move);will-change:transform}
+.row{position:relative;display:flex;align-items:center;gap:14px;height:52px;padding:0 16px 0 10px;border-radius:22px;border:1px solid transparent;
+     font-size:20px;font-weight:700;white-space:nowrap}
+.row img{width:64px;height:36px;border-radius:9px;background:rgba(255,255,255,.1)}
+.row span{flex:1;overflow:hidden;text-overflow:ellipsis}
+.row>span:first-child{padding-left:8px}
+.row small{font-size:18px;font-weight:500;opacity:.7}
+.row small.chosen{opacity:1;font-weight:700}   /* no white chip: white means highlighted */
+.title{height:40px;padding:8px 18px 0;font-size:16px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;opacity:.65}
+.hl{position:absolute;left:0;right:0;top:0;height:52px;border-radius:22px;background:rgba(255,255,255,.14);
+    box-shadow:inset 0 0 0 3px #fff;transition:transform var(--move);will-change:transform}
+.view .bar{position:absolute;right:0;top:0;width:4px;border-radius:2px;background:rgba(255,255,255,.55);transition:transform var(--move);will-change:transform}
+.list:not(:last-child) .row{margin-right:10px}.list:not(:last-child) .hl{right:10px}   /* room for the scroll bar */
 
-#dock{position:absolute;left:50%;transform:translateX(-50%);bottom:56px;height:182px;padding:20px 22px;display:flex;border-radius:44px;
-      border:1.5px solid var(--line);background:rgba(255,255,255,.07)}
-.app{width:var(--cell);text-align:center}
+#dock{position:absolute;left:50%;transform:translateX(-50%);bottom:56px;height:137px;padding:20px 22px;display:flex;border-radius:44px;
+      border:1px solid var(--line);background:var(--glass);transition:opacity 240ms var(--dec)}
+.app{position:relative;width:var(--cell);text-align:center;opacity:.72;
+     transform:scale(.926);transform-origin:50% 47px;transition:opacity var(--move),transform var(--move);will-change:transform,opacity}
+.app.on{opacity:1;transform:none}   /* drawn at its highlighted size and made smaller, so it is sharp when it counts */
 .logo{height:94px;display:flex;align-items:center;justify-content:center;gap:8px}
-.logo b{font-weight:800;font-size:27px;letter-spacing:-1.2px}
-.youtube svg{width:40px;height:28px;fill:currentColor;stroke:none}
-.normal svg{width:56px;height:56px;stroke-width:1.7}
-.app span{display:block;margin-top:11px;font-size:18.5px;font-weight:700}
-#glow{position:absolute;left:28px;top:20px;width:calc(var(--cell) - 12px);height:94px;border-radius:24px;
-      background:rgba(255,255,255,.28);border:2.5px solid #fff;transition:transform var(--move);will-change:transform}
+/* sized one by one, so all four look equally wide */
+.logo b{font-weight:800;font-size:28px;letter-spacing:-.5px;word-spacing:3px}
+.youtube svg{width:38px;height:27px;fill:currentColor;stroke:none}
+.logo.hotstar b{font-size:30px}
+.normal svg{width:27px;height:27px;stroke-width:2.6}
+.logo.normal b{font-size:26px}
+#glow{position:absolute;left:21px;top:16px;width:198px;height:102px;transition:transform var(--move),opacity var(--move);will-change:transform,opacity}
+#glow::before{content:"";position:absolute;inset:0;border-radius:26px;background:rgba(255,255,255,.14);border:3px solid #fff;
+              box-shadow:0 6px 18px rgba(4,10,20,.35);transition:transform 200ms var(--dec);will-change:transform}
 #glow.away{opacity:0}
+/* OK was pressed: what is highlighted gives way, then springs back */
+.pressing #glow::before{transform:scale(.96);transition:transform 90ms var(--acc)}
 
-#toast{position:absolute;left:0;right:0;text-align:center;bottom:256px;font-size:21px;font-weight:700;opacity:0;text-shadow:0 1px 10px rgba(0,0,0,.55)}
+/* an app is opening: its tile steps forward, the rest steps back */
+#dim{background:#070b12;opacity:0;transition:opacity 200ms ease}
+.opening #dim{opacity:.45}
+.opening #top{opacity:.25}
+.opening .app{opacity:.3}
+.opening .app.chosen{opacity:1;transform:none}
+.pressing .app.on{transform:scale(.96);transition:opacity var(--move),transform 90ms var(--acc)}
+
+#toast,#opening{position:absolute;bottom:218px;white-space:nowrap;padding:9px 22px;border-radius:28px;background:var(--glass);
+                font-size:21px;font-weight:700;opacity:0;pointer-events:none}
+#toast{left:50%;transform:translateX(-50%)}
 #toast.show{opacity:1}
-#pressed{position:absolute;right:var(--edge);bottom:56px;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;
-         background:rgba(255,255,255,.2);border:1.5px solid var(--line);opacity:0;transition:opacity 250ms linear;will-change:opacity;contain:strict}
+#opening{left:0;display:flex;align-items:center;gap:5px}
+#opening b{margin-right:6px}
+#opening i{width:6px;height:6px;border-radius:50%;background:#fff}
+.opening #opening{opacity:1}
+.opening #opening i{animation:beat 900ms ease-in-out infinite}
+.opening #opening i:nth-of-type(2){animation-delay:150ms}
+.opening #opening i:nth-of-type(3){animation-delay:300ms}
+@keyframes beat{0%,100%{opacity:.25}40%{opacity:1}}
+
+#pressed{position:absolute;right:var(--edge);bottom:97px;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;
+         background:var(--glass);border:1px solid var(--line);opacity:0;transition:opacity 150ms linear;will-change:opacity;contain:strict}
 #pressed.show{opacity:1;transition-duration:0ms}
-#pressed svg{width:30px;height:30px;stroke-width:2.1}
+#pressed svg{grid-area:1/1;width:27px;height:27px;stroke-width:2.2;visibility:hidden}
+#pressed svg.now{visibility:inherit}   /* not "visible": that would show over an HDMI picture */
+
+/* quiet mode: photo and clock only. Slow to leave, quick to come back (the transitions above) */
+.quiet #dock,.quiet #top,.quiet #shade,.quiet #panel{opacity:0;transition:var(--rest)}
+.quiet #dock{transition-delay:150ms}
+.quiet.night #dim{opacity:.3;transition:var(--rest)}
+
+/* an HDMI or AV input is showing (inputs.js): the TV draws its picture under the page, so nothing of ours may cover it.
+   !important beats the photo's tiny copy that photos.js puts on <html> inline. Leaving is instant: our page is back before the TV switches. */
+html.input{background:none!important}
+.input body>*:not(#source){visibility:hidden!important;transition:none!important;animation:none!important}
+#source{position:absolute;left:50%;top:46px;transform:translateX(-50%);white-space:nowrap;padding:9px 22px;border-radius:28px;
+        background:var(--glass);font-size:21px;font-weight:700;opacity:0;transition:opacity 220ms ease;pointer-events:none}
+#source.show{opacity:1}

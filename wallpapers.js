@@ -1,10 +1,42 @@
-// Photos from Unsplash (free to use, Unsplash License), as prepared by github.com/nthnclrk/CleanFrame.
-// "from" is the hour each one starts when the wallpaper follows the time of day.
+// Photos from Unsplash (free to use, Unsplash License), as prepared by github.com/nthnclrk/CleanFrame. Credits: wallpapers/CREDITS.md.
+// Three per time of day, a different one each day. "from" is the hour a time of day starts.
+// "tiny" is the same photo at 32x18 (webp): the first frame shows its colours while the photo loads. Raise PHOTO_VERSION when a photo file changes.
+window.PHOTO_VERSION = 3;
 window.WALLPAPERS = [
-  {id:'winter', name:'Frosty river',    from:5,    credit:'Sylwester Krawczyk'},
-  {id:'meadow', name:'Misty meadow',    from:7,    credit:'Valentina Stanoaie'},
-  {id:'misty',  name:'Misty coast',     from:10,   credit:'Ganapathy Kumar'},
-  {id:'ridge',  name:'Sunlit ridges',   from:16,   credit:'Cristina Gottardi'},
-  {id:'summit', name:'Sunlit summits',  from:18.5, credit:'Rudra Gupta'},
-  {id:'night',  name:'Desert stars',    from:21,   credit:'Mohammad Alizade'}
+  {id:'winter', name:'Frosty river', from:5, time:'Dawn', credit:'Sylwester Krawczyk',
+   tiny:'UklGRsYAAABXRUJQVlA4ILoAAADwBQCdASogABIAPrVIoEunI6MhsBgIAOAWiWIAnTKEeD6AmNJBugkEHWcig/6EqewrSjVcyLERsAD+978uoD8+t5E6+Fx3J1PVcLLCAfMPOcy+zYbkUgeXrpsuD4og9wg0FHVLPhnaN2z2Vo4p9g1gn11llWSc2Ir94sQKXfdjk6N2lHsM8nMhfKg9hOqv2e2/l72+IA/dtZ2sOV1Vl/Kncxlrbba5BSTNguALFpaCQUYB+VMomPGgAAA='},
+  {id:'haze', name:'Quiet sea', from:5, time:'Dawn', credit:'Birgit Steven-Lahno',
+   tiny:'UklGRnoAAABXRUJQVlA4IG4AAAAQBQCdASogABIAPrVMnkmnJKKhMAgA4BaJZQCdM0LDTZzZtW4orF3kotEhDtCW1YIAAPzPAQ1OwL5nMdtnN3VHwiHERSnBazSI2l0YEfZ+/9sNXax2HKHDPW01GeHVySEuOON/Hou0RSH4IfOgAA=='},
+  {id:'birches', name:'Autumn birches', from:5, time:'Dawn', credit:'Eugene Golovesov',
+   tiny:'UklGRt4AAABXRUJQVlA4INIAAADwBQCdASogABIAPrVKoEsnJCMhsBgIAOAWiWQAnTLTGAJYADVaji/ctA9kzE12fMQaIT1qXIG8rAD+6t+VtxgI5lVVugUCKrunTi+veQ0ZZHbOShl5sPhPrXHuvviNtcNDNRt29YvZt3ggXWyb8rdVlVCEJuWrP/Q3igk7q8VwvaJZdbtyKsDUc3VFxV1ok8AgX856pC5MSJ+MJ5JKxC3QCcfDlEr8Yg8PGQr+09kRfcZ3dVpG7RyvDT9GVj+42XxROCjA1h2VhnLAW6XDsn2AAAA='},
+  {id:'meadow', name:'Misty meadow', from:7, time:'Morning', credit:'Valentina Stanoaie',
+   tiny:'UklGRsIAAABXRUJQVlA4ILYAAABwBQCdASogABIAPrVKnUmnJCKhMAgA4BaJYgCdACKix8FeZWpMnAt6TvgF2+7z7NTuqjMAAP7oSqhE+cbXdAN12TZ78w/K0xnQnlafbcl4e9M5Av1eHScjrGqSv1dkqi0PkScsW6Zj4DhRW9o/HSfuL4pg4C1uQAkn++xmNSNL+rDtvBYDS1P04BjlbrX1AYlNwquWcMSLWPEI32XBw0Mcfh/PSjudWW81f2mZWo4g7Gv2gyAAAA=='},
+  {id:'forest', name:'Forest mist', from:7, time:'Morning', credit:'Dejan Zakic',
+   tiny:'UklGRoAAAABXRUJQVlA4IHQAAADQBACdASogABIAPrVKn0mnJCKhMAgA4BaJZwDOOCHHetLwf5F8i9ERZ/6+Him8QAD9+bd5+BLI76tQsF3X5mFRk6LkjzeOjgAo6Y20utRQ72wH51mh0Gnh3H9YKOZQyCBSZZlKR8Bu8hEnJqToGuTVlcAAAA=='},
+  {id:'falls', name:'Moss falls', from:7, time:'Morning', credit:'Federica Galli',
+   tiny:'UklGRr4AAABXRUJQVlA4ILIAAABwBQCdASogABIAPrVIoEunI6MhsBgIAOAWiUAYz4IgodR0rwRqSOX9pD29AoNibfa2fMpAAP7p5D5CAP0M213xwWFrSOMlc090WTRL312CamywivwlvkoyAzJeCpyr544PnVgxmDRt21cOnfJuuM8+AxJeeqCTXdvnDg3pK2tqtqS4IBj6ZqKLOO2yPOPeJFzPIti4OHd7qHm32D0qfiHxW0TIp0evMr6lWAt3h+6zyAAA'},
+  {id:'misty', name:'Misty coast', from:10, time:'Day', credit:'Ganapathy Kumar',
+   tiny:'UklGRvwAAABXRUJQVlA4IPAAAACQBgCdASogABIAPrVInEonJCKhsBgMAOAWiWgAnTLVOl3/+6ZgJzLsw/SwY7JEVvByn7jwAlPI2BLDNK6AAP7pKhCf7HpzbH/CzlhfGwPdqtuGuVIdkKlB9+/4mWFJc1Nut+5qYJG0lFfQGZL3rNAz46pyLLkJxWCvuW+ClBiyVtvJqLPT+cRM4Al+povhrrHJ9aX9mNj91w7+HE2doHGmVq+QMoFEnahRznRPLXOM8uIhpexXoG+9qqVWdQyHHhlq8iSqq7nBAZEbJh1XCUpx4vXuwBzpVttNF7bkW1IIhr6ZG72ZWlyWYU9qyZUAAAA='},
+  {id:'peaks', name:'Blue peaks', from:10, time:'Day', credit:'John Rodenn Castillo',
+   tiny:'UklGRswAAABXRUJQVlA4IMAAAACQBQCdASogABIAPrVOn0snJCKhsBgIAOAWiWgAnTKEcCaAAdVgouY31nuw+MZkd9w5211hgAD+1GZmWjeLi5h6U6BIQvv9E+DJcXiJp/dDVHJycbHKEu80oHfx/vkY7zprBCZIfZ7cXqLINoGQSHuDVf7QUyvmkTLfbhBkL3Glr/TGWVRRcvedR5/2ygVeY2zvrURVGcmAInR851F2Dc2/Nrw0avny2N8Wru3+/TzLwSiXFlrI/duUhh3K/H1aoAA='},
+  {id:'valley', name:'Mountain valley', from:10, time:'Day', credit:'Aniket Deole',
+   tiny:'UklGRsIAAABXRUJQVlA4ILYAAADQBACdASogABIAPrVMnkmnJCKhMAgA4BaJZAC/UaAFQAFfbNKyONFZJbqftxqewAD+6eNIluXfvDO1bcmy5GDGhjV8tTdFwPJ/ks9bev+v7I+s7Maz07NiQmbjmXSfXXnmkGYxjNHEbzJiyfSurREmC3LFktSztSApNLWimm+RP1GuRHQqlZCIdyApRhy21hu8hvIHDv2Kgd+0UhMzvvo6J2T3Toh+s/fQfA50fIhR2JCdOyAAAA=='},
+  {id:'ridge', name:'Sunlit ridges', from:16, time:'Evening', credit:'Cristina Gottardi',
+   tiny:'UklGRu4AAABXRUJQVlA4IOIAAADwBQCdASogABIAPrVInEonJCKhsBgMAOAWiWgAnTLLuDrVwGpyse+SGzzeZR5JFvd+ofRrrTAFMAD+sKhDnnGF216xkaQ8ZMmGUz/pWzveqZbw9PSYolxFxsSdK1kVM+nCgIr1iRsGXYrv3pmzSJnJDmvPEHdcwCx4AjPcHTx2I/ovqSBbjLhz04QdoqlYE2x61RvlXXifS8G+wmcQ9N1ljV/mhd4RzIa465cU802E2M0xm4shAFdT9yTOfJhRMKWEeMvRb+r0DUQXLFgwn1PLyavUNthoM2DV4nINKONgAAAA'},
+  {id:'dunes', name:'Desert dunes', from:16, time:'Evening', credit:'ruedi häberli',
+   tiny:'UklGRo4AAABXRUJQVlA4IIIAAACwBACdASogABIAPqVEm0mmJCKhN/qoAMAUiWMAAGFbozusbE6bpXtOZ6RbKA+gAP7q5G8H7eEtSfWATnyAKvoouxF8Cj7/6+99XTnL/5HYQtGbxljlHlqJDtZ2uyR/F+OkqUYpmGHyy1kqK38yfrAhuU94b3uUY8A8J+wDPSkyAAAA'},
+  {id:'tidal', name:'Tidal flats', from:16, time:'Evening', credit:'Rod Long',
+   tiny:'UklGRuQAAABXRUJQVlA4INgAAACQBgCdASogABIAPrVQn0qnJSKhsBgIAOAWiWwAsR7jdWbouTxs5ZmA/LcF/L0+XFnnKDRpaKIArqRSL4IAAP2v+5sx/bgPgAjUv3r1u5ze0tJG0t9Qncz90krw7ELtfPlHo+e0e8b9QELs79l/N1A7a7PlANA840TL32HN18FhTgFXl/F+sqdy6at3t+EPjEDzXpc7NmARmK24egW5lsVir+tlSMOrqH2W/sfsn7UMLJBKcMVv9hFjlrPBlIsctZ4HPauVs7fYgCD2JY20Q3b8QaoRfHDveAA='},
+  {id:'amber', name:'Amber hills', from:18.5, time:'Dusk', credit:'Chris Barbalis',
+   tiny:'UklGRoQAAABXRUJQVlA4IHgAAABQBACdASogABIAPrVInEmnJCKhMAgA4BaJQBdmax5Jh0aoEjb7wVgWvBoAAPcfDJcwdPpOsHv/c8t6vWJw4oPN3hAD+OaYaVi5S5SQTqrJgvMfQmlXTb8sUmRs1FR5hPYvGd2wjtnakmzpYLslsgZBnNoEgJdAAAA='},
+  {id:'golden', name:'Golden coast', from:18.5, time:'Dusk', credit:'Karthik Sreenivas',
+   tiny:'UklGRhQBAABXRUJQVlA4IAgBAACQBgCdASogABIAPrVMn0snJCKhsBgIAOAWiWQAnS+VRlWM2SAD0esUzFgRTPHFfj90d2sHitYpQw72mHGAAP7Ipr4sQOPaWuC2eApYeYEsmOd5YCwp1uEGZ0MqBUYRQNnyoH1X5gNR9iiIhrpkm8BOOEg5LR8eXqE4q95atcOja69zaMlkk+MX1lCelD5brbIns94cmPGOvDoz3wcSkxxVuTYohjxpS5cwbj9tKNAY1YOyNYA6o4dEh8qC1G1uQNrm3Q9MbNGidKdnGc+kORXrlVChZ7Rj84YXjjBOi5v92ciG8knIUoJ2SdsuhA9IoGIOeLZMO6Z8f4yYd1t7RfD9W8ViSpgAAAA='},
+  {id:'cove', name:'Quiet cove', from:18.5, time:'Dusk', credit:'Joshua Wordel',
+   tiny:'UklGRsoAAABXRUJQVlA4IL4AAABQBQCdASogABIAPrVQokwnJKMiKAqo4BaJYwC7AYv+UysXsW911GueGE9FXEbYpk4tXQAA/olHRbiRHCGpO09LQlAR8r+VL8mGB7Z3ESHkbSEsNOCHVJPBKdh1NLmCT0bpexgb1WXurVfJhyo3OUXrIGWqfW4243QbQb8dRq2n5WgFsf6R27LNl8atmAErxtCaVXglu174TgBNhkHc26TrtEhztIS5MGv3TgAyZLOme1UHpU1NQdV6dkiP9IAA'},
+  {id:'night', name:'Desert stars', from:21, time:'Night', credit:'Mohammad Alizade',
+   tiny:'UklGRpYAAABXRUJQVlA4IIoAAADwBACdASogABIAPrVMnkmnJCKhMAgA4BaJZACdEfgAPJMphUqx5r+H86CIe4gQPwAA/u6PVEYo/0gGdtazCrfw12ikgs3ffxd68KuABGg8Rb197v9WsuY7B28oT4+AgsW0gJ7pslT1X4FYBOh6rl5P7utPjuvvgKwlmQn1gcPApgg1VMpSCeUAAAA='},
+  {id:'aurora', name:'Northern lights', from:21, time:'Night', credit:'Hendrik Morkel',
+   tiny:'UklGRrIAAABXRUJQVlA4IKYAAABwBQCdASogABIAPrFKn0mnJCMhMBgMAOAWCWoAnTLrs+R0F66RBmR0AQ0bbZPA0dFYKNwAAP774OEsa61w+MATQm3IM5bbZv82aplVSbNRr8HB1iXnKRzsLiRdNb42y0Vq2mjLy76I5ewPvqZeK4uYqJcpuMyNr2BylUIxYLnAa16Tq/4JbrjkkpzAAyqMkXa/269/jC8SdyLZBUu1Vp+Q8gdP0AAA'},
+  {id:'summit', name:'Sunlit summits', from:21, time:'Night', credit:'Rudra Gupta',
+   tiny:'UklGRnAAAABXRUJQVlA4IGQAAADwAwCdASogABIAPrVMnkmnJCKhMAgA4BaJZQCdACHK4QK3+3FgVTcwAP72jzH+mZJx8i1EnlWaDIg9A8Pj2z0KUcPPvo2Ar0epFFAx+aZOoIDtmiKdu0GHN0t3jkGxRpIxoIAA'}
 ];
