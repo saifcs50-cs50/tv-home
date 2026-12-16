@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <!-- The TV injects its own script into every page. connect/img 'self' stops that script from reporting to Coocaa's servers. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://127.0.0.1:65432 ws://127.0.0.1:8000 http://127.0.0.1; img-src 'self' data:; media-src 'self' blob:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://127.0.0.1:65432 ws://127.0.0.1:8000 ws://127.0.0.1:9224 http://127.0.0.1; img-src 'self' data:; media-src 'self' blob:; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=1280">
 <!-- sw.js saves every file named here and below; a changed file gets a higher ?v= -->
 <meta name="keep" content="sounds/note.wav?v=2">
@@ -10,7 +10,7 @@
 <link rel="preload" href="fonts/manrope.woff2?v=1" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="launcher.css?v=10">
 <script src="common.js?v=1"></script>
-<script src="wallpapers.js?v=3"></script>
+<script src="wallpapers.js?v=4"></script>
 <script src="clock.js?v=2"></script>
 <script src="photos.js?v=2"></script>
 </head>
@@ -50,10 +50,10 @@
 <script src="tvkeys.js?v=1"></script>
 <script src="tvsystem.js?v=2"></script>
 <script src="inputs.js?v=1"></script>
-<script src="sounds.js?v=13"></script>
+<script src="sounds.js?v=16"></script>
 <script src="panels.js?v=3"></script>
 <script src="opening.js?v=2"></script>
 <script src="quiet.js?v=2"></script>
-<script src="launcher.js?v=12"></script>
+<script src="launcher.js?v=15"></script>
 <script src="keep.js?v=1"></script>
 </body></html>

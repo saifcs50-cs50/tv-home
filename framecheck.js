@@ -82,11 +82,11 @@
     if(move) move.ends.push(Math.round(performance.now()-move.start)+' '+label(e.target, e.pseudoElement)+' '+e.propertyName);
   }, true);
 
-  if(window.Sounds && Sounds.play){                     // when the note actually started
+  if(window.Sounds && Sounds.play){                     // when the note was asked for
     var play = Sounds.play;
     Sounds.play = function(){
       var m = move, p = play.apply(Sounds, arguments);
-      if(m) p.then(function(){ m.soundAt = performance.now()-m.start; }, function(){});
+      if(m && p) m.soundAt = performance.now()-m.start;
       return p;
     };
   }

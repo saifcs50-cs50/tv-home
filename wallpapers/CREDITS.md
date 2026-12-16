@@ -1,12 +1,12 @@
 Photos from Unsplash, free to use under the Unsplash License (https://unsplash.com/license). Taken from
-github.com/nthnclrk/CleanFrame (commit 8ebf35680027446aa69bbe2e4e19098b8f157105), shrunk to 1280x720, colours boosted for the TV.
+github.com/nthnclrk/CleanFrame (commit 8ebf35680027446aa69bbe2e4e19098b8f157105), shrunk to 1280x720, colours boosted and sharpened for the TV.
 Previews in thumbs/ are the same photos at 128x72.
 
 | File | Photographer | Page |
 |---|---|---|
 | winter.jpg | Sylwester Krawczyk | https://unsplash.com/photos/misty-river-flowing-through-a-frosty-winter-landscape-at-sunrise-JwdGDWMT2OE |
-| haze.jpg | Birgit Steven-Lahno | https://unsplash.com/photos/soft-pastel-sky-over-a-tranquil-misty-ocean-laxYMoauZM0 |
-| birches.jpg | Eugene Golovesov | https://unsplash.com/photos/autumn-trees-with-golden-foliage-in-a-forest-DehikaLlktU |
+| salt.jpg | Chengbo Zheng | https://unsplash.com/photos/abstract-aerial-view-of-pink-salt-flats-and-mineral-deposits-RgQxKFQXTxw |
+| alpine.jpg | Cristina Gottardi | https://unsplash.com/photos/CSpjU6hYo_0 |
 | meadow.jpg | Valentina Stanoaie | https://unsplash.com/photos/misty-rolling-hills-with-scattered-trees-at-sunrise--ri6l0sMJxU |
 | forest.jpg | Dejan Zakic | https://unsplash.com/photos/rr2EF3J5F2Y |
 | falls.jpg | Federica Galli | https://unsplash.com/photos/waterfall-and-rocky-cliff-with-moss-V-MASKSq4vI |

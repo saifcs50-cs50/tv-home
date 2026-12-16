@@ -4,7 +4,7 @@
 (function(){
   'use strict';
   var Q = Home.Q, $ = Home.$, all = Home.all, report = Home.report, toast = Home.toast;
-  var PRESSED_MS = 600, REPORT_MS = 400, DIP_MS = 120, POWER_AGAIN_MS = 3000, CONNECT_MS = 5000, WALLPAPER_EVERY_MS = 60*1000;
+  var PRESSED_MS = 600, REPORT_MS = 400, LAST_NOTE_MS = 600, DIP_MS = 120, POWER_AGAIN_MS = 3000, CONNECT_MS = 5000, WALLPAPER_EVERY_MS = 60*1000;
   var AWAKE_EVERY_MS = 3*60*1000, AWAKE_CHECK_MS = 15000, SLEPT_MS = 2*60*1000, FIRST_AWAKE_MS = 2500, STAY_AWAKE_MS = 2*60*60*1000;
   var apps = all('.app'), buttons = all('.round');
   var place = {area:'dock', dock:0, top:0, row:0};          // area: dock, top or panel
@@ -44,11 +44,13 @@
     if(place.area==='panel') closePanel();
     place.area = 'dock'; place.dock = apps.indexOf(tile);
     Opening.open(tile); show();
+    setTimeout(Sounds.release, LAST_NOTE_MS);
   }
   // ---- TV inputs (inputs.js): the menu closes, and the TV menu button stays highlighted for when our page comes back
   function showInput(input){
     if(place.area==='panel') closePanel();
     TVInputs.show(input);
+    setTimeout(Sounds.release, LAST_NOTE_MS);
   }
   Panels.set({
     normalTV:function(){ launch(apps.filter(function(a){ return a.dataset.app==='normal'; })[0]); },
@@ -96,7 +98,7 @@
   function soundsOn(){ return (!Q.get('keys') || !!Q.get('sounds')) && Home.saved('sounds')!=='off'; }       // ?keys=1 is testing: silent
   function sound(name){
     requestAnimationFrame(function(){ setTimeout(function(){           // the move gets the first frame to itself
-      Sounds.play(name).then(function(heard){ report({event:'sound', played:heard && name}); }, function(e){ report({event:'sound', failed:String(e)}); });   // no sound is fine
+      report({event:'sound', played:Sounds.play() && name});               // no sound is fine
     }, 0); });
   }
   function press(name){
@@ -194,12 +196,12 @@
     e.preventDefault(); if(Q.get('keys')) timeMove();
     if(e.repeat && (woke || name==='enter')) return;      // a held OK is one OK; the hold that woke it does nothing more
     woke = Quiet.wake();
-    if(!woke) press(name);
+    if(woke) Sounds.prepare(); else press(name);
   });
   function back(){ Opening.end(); Quiet.wake(); TVInputs.leave(); }         // the home is in front again
   document.addEventListener('visibilitychange', function(){
     report({event:'visibility', state:document.visibilityState});
-    if(!document.hidden) back();
+    if(document.hidden) Sounds.release(); else back();
   });
   addEventListener('pageshow', function(e){ if(e.persisted) back(); });          // Back out of JioHotstar
   Quiet.start(function(){ return !Opening.busy() && !TVInputs.isOpen(); }, function(){     // no quiet mode over an input
@@ -248,7 +250,7 @@
     var connected = function(){ if(gaveUp) return; clearTimeout(tooLong); power(); };
     unmuted.then(connected, connected);
   }
-  setTimeout(Sounds.prepare, 1500);      // after the photo is up
+  if(soundsOn()) setTimeout(Sounds.prepare, 1500);      // after the photo is up
   report({event:'load', hasFocus:document.hasFocus(), visibility:document.visibilityState, size:innerWidth+'x'+innerHeight,
           readyMs:Math.round(performance.now()), ua:navigator.userAgent});
 })();

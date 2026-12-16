@@ -1,14 +1,14 @@
 // Photos from Unsplash (free to use, Unsplash License), as prepared by github.com/nthnclrk/CleanFrame. Credits: wallpapers/CREDITS.md.
 // Three per time of day, a different one each day. "from" is the hour a time of day starts.
 // "tiny" is the same photo at 32x18 (webp): the first frame shows its colours while the photo loads. Raise PHOTO_VERSION when a photo file changes.
-window.PHOTO_VERSION = 3;
+window.PHOTO_VERSION = 4;
 window.WALLPAPERS = [
   {id:'winter', name:'Frosty river', from:5, time:'Dawn', credit:'Sylwester Krawczyk',
    tiny:'UklGRsYAAABXRUJQVlA4ILoAAADwBQCdASogABIAPrVIoEunI6MhsBgIAOAWiWIAnTKEeD6AmNJBugkEHWcig/6EqewrSjVcyLERsAD+978uoD8+t5E6+Fx3J1PVcLLCAfMPOcy+zYbkUgeXrpsuD4og9wg0FHVLPhnaN2z2Vo4p9g1gn11llWSc2Ir94sQKXfdjk6N2lHsM8nMhfKg9hOqv2e2/l72+IA/dtZ2sOV1Vl/Kncxlrbba5BSTNguALFpaCQUYB+VMomPGgAAA='},
-  {id:'haze', name:'Quiet sea', from:5, time:'Dawn', credit:'Birgit Steven-Lahno',
-   tiny:'UklGRnoAAABXRUJQVlA4IG4AAAAQBQCdASogABIAPrVMnkmnJKKhMAgA4BaJZQCdM0LDTZzZtW4orF3kotEhDtCW1YIAAPzPAQ1OwL5nMdtnN3VHwiHERSnBazSI2l0YEfZ+/9sNXax2HKHDPW01GeHVySEuOON/Hou0RSH4IfOgAA=='},
-  {id:'birches', name:'Autumn birches', from:5, time:'Dawn', credit:'Eugene Golovesov',
-   tiny:'UklGRt4AAABXRUJQVlA4INIAAADwBQCdASogABIAPrVKoEsnJCMhsBgIAOAWiWQAnTLTGAJYADVaji/ctA9kzE12fMQaIT1qXIG8rAD+6t+VtxgI5lVVugUCKrunTi+veQ0ZZHbOShl5sPhPrXHuvviNtcNDNRt29YvZt3ggXWyb8rdVlVCEJuWrP/Q3igk7q8VwvaJZdbtyKsDUc3VFxV1ok8AgX856pC5MSJ+MJ5JKxC3QCcfDlEr8Yg8PGQr+09kRfcZ3dVpG7RyvDT9GVj+42XxROCjA1h2VhnLAW6XDsn2AAAA='},
+  {id:'salt', name:'Pink lake', from:5, time:'Dawn', credit:'Chengbo Zheng',
+   tiny:'UklGRqgAAABXRUJQVlA4IJwAAAAwBQCdASogABIAPslSn0unpKKhsAwA8BkJZgCdG1/AV4mrt+dJIDaE4Fko3FW8HHSdwAD+y0iIfNlcbRmYOoX3nPGONeRfuHg1c7zywnH9cd9bbFYTC77U23WFTe7pSdFn2VK3ngsgY466H3f9qGQqwc3KDbf6nCBLu/x4Z7u/b53I7M/yRAAzrGj4+S4Vbs+SIBs/Menkv75q4AA='},
+  {id:'alpine', name:'Alpine glow', from:5, time:'Dawn', credit:'Cristina Gottardi',
+   tiny:'UklGRqYAAABXRUJQVlA4IJoAAAAQBQCdASogABIAPtFUokuoJKMhsAgBABoJZgC1Gy/lqBf6waaQw6CF4ChJXtGSzVBwAP6P+jphuEF9n+CNehmvqtDHsEV3N5uHvvfsZ4Rg0E/LiEeAsJ5toKe6eaDCZ5Rc1fLOMtqSc1+OmHng9+DTEM2hWYpIG/Jd1lUGAR08Lq0E0EizpcU53Hnxdw1zVv5gGLTv0yGVS8AA'},
   {id:'meadow', name:'Misty meadow', from:7, time:'Morning', credit:'Valentina Stanoaie',
    tiny:'UklGRsIAAABXRUJQVlA4ILYAAABwBQCdASogABIAPrVKnUmnJCKhMAgA4BaJYgCdACKix8FeZWpMnAt6TvgF2+7z7NTuqjMAAP7oSqhE+cbXdAN12TZ78w/K0xnQnlafbcl4e9M5Av1eHScjrGqSv1dkqi0PkScsW6Zj4DhRW9o/HSfuL4pg4C1uQAkn++xmNSNL+rDtvBYDS1P04BjlbrX1AYlNwquWcMSLWPEI32XBw0Mcfh/PSjudWW81f2mZWo4g7Gv2gyAAAA=='},
   {id:'forest', name:'Forest mist', from:7, time:'Morning', credit:'Dejan Zakic',
