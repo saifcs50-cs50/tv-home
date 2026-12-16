@@ -96,7 +96,7 @@
   function soundsOn(){ return (!Q.get('keys') || !!Q.get('sounds')) && Home.saved('sounds')!=='off'; }       // ?keys=1 is testing: silent
   function sound(name){
     requestAnimationFrame(function(){ setTimeout(function(){           // the move gets the first frame to itself
-      Sounds.play(name).then(function(){ report({event:'sound', played:name}); }, function(e){ report({event:'sound', failed:String(e)}); });   // no sound is fine
+      Sounds.play(name).then(function(heard){ report({event:'sound', played:heard && name}); }, function(e){ report({event:'sound', failed:String(e)}); });   // no sound is fine
     }, 0); });
   }
   function press(name){
